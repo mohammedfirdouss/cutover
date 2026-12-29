@@ -23,7 +23,7 @@ import (
 	"cutover/run"
 )
 
-//go:embed index.html app.js style.css icon.svg
+//go:embed index.html app.js style.css icon.svg inter-tight.woff2
 var page embed.FS
 
 //go:embed all:recordings
@@ -319,6 +319,9 @@ func (s *Site) follow(w http.ResponseWriter, r *http.Request) {
 	}
 	defer s.unwatch(who)
 	after, _ := strconv.Atoi(r.Header.Get("Last-Event-ID"))
+	if after == 0 {
+		after, _ = strconv.Atoi(r.FormValue("after"))
+	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Accel-Buffering", "no")
@@ -344,7 +347,7 @@ func (s *Site) follow(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if len(entries) == 0 && time.Since(beat) > 10*time.Second {
-			fmt.Fprint(w, ": still here\n\n")
+			fmt.Fprint(w, "event: beat\ndata: {}\n\n") // lets the page notice a connection that died silently
 		}
 		if len(entries) > 0 || time.Since(beat) > 10*time.Second {
 			beat = time.Now()

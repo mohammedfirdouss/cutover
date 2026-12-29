@@ -117,6 +117,9 @@ func TestReconnectingBrowserMissesNothing(t *testing.T) {
 	if _, all := do(t, "GET", events, "", ""); strings.Count(all, "\nid: ")+1 != 4 || !strings.Contains(all, "event: end") {
 		t.Errorf("full stream:\n%s", all)
 	}
+	if _, rest := do(t, "GET", events+"?after=2", "", ""); strings.Contains(rest, "one") || !strings.Contains(rest, "two") {
+		t.Errorf("stream reopened by the page:\n%s", rest)
+	}
 	if _, rest := do(t, "GET", events, "", "2"); strings.Contains(rest, "one") || !strings.Contains(rest, "two") || !strings.Contains(rest, "event: end") {
 		t.Errorf("resumed stream:\n%s", rest)
 	}
