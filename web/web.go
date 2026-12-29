@@ -23,7 +23,7 @@ import (
 	"cutover/run"
 )
 
-//go:embed index.html app.js style.css icon.svg inter-tight.woff2
+//go:embed index.html app.js plain.js style.css icon.svg inter-tight.woff2
 var page embed.FS
 
 //go:embed all:recordings

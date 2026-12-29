@@ -1,7 +1,9 @@
+import { attackInWords, planSteps } from "./plain.js";
+
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
-  n.append(...kids.filter(k => k != null));
+  n.append(...kids.filter(Boolean));
   return n;
 };
 const count = (n, thing) => `${n.toLocaleString("en")} ${thing}${n === 1 ? "" : "s"}`;
@@ -117,7 +119,11 @@ function watch(run, scroll = true) {
       if (!v.live && !v.hurry && last) await wait(Math.min(1200, (at - last) / 20));
       if (view !== v) return;
       last = at;
-      show(v, e.kind, e.body);
+      try {
+        show(v, e.kind, e.body);
+      } catch (err) {
+        console.error("could not show", e.kind, err); // one odd event must not stop the rest
+      }
     }
   })();
 }
@@ -128,6 +134,7 @@ function story(cls, who, heading, ...kids) {
   $("story").append(el("li", { className: cls }, el("h5", {}, el("span", { textContent: who }), heading), ...kids));
 }
 const note = text => $("story").lastElementChild?.append(el("p", { className: "again", textContent: text }));
+const fold = (title, body) => el("details", {}, el("summary", { textContent: title }), body);
 const para = text => el("p", { textContent: text });
 
 function openCell(v, name) {
@@ -170,9 +177,13 @@ function show(v, kind, b) {
       v.started = 0;
       v.plans.push([]);
       v.pinned = false;
-      const steps = ["expand", "overlap", "contract"].flatMap(s => (b.proposal.plan[s] ?? []).map(o => `${s.padEnd(9)} ${opText(o)}`));
+      const steps = planSteps(b.proposal.plan);
+      const list = el("ol", { className: "steps-list" }, ...steps.map(s => el("li", {}, ...s.say.map(t => para(`${t}.`)))));
       story("planner", "Planner. ", `Wrote plan ${current(v)}, in ${count(steps.length, "step")}`,
-        el("details", {}, el("summary", { textContent: "See the steps and its reasoning" }), para(b.proposal.rationale), el("pre", { textContent: steps.join("\n") })));
+        steps.length > 6 ? fold(`See all ${steps.length} steps`, list) : list,
+        steps.some(s => s.retries) && el("small", { textContent: "If a table is busy, a step gives up and tries again later." }),
+        fold("Show the SQL", el("pre", { textContent: steps.map((s, i) => `-- Step ${i + 1}\n${s.sql}`).join("\n\n") })),
+        fold("Read the AI’s own notes", el("blockquote", { textContent: b.proposal.rationale })));
       drawScore(v);
       return;
     }
@@ -184,9 +195,10 @@ function show(v, kind, b) {
       return;
     case "AttacksProposed":
       v.started = 0;
-      story("attacker", "Attacker. ", `Found ${count(b.attacks.length, "way")} that might break plan ${current(v)}`,
-        el("ul", {}, ...b.attacks.map(a => el("li", { textContent: a.name }))),
-        el("details", {}, el("summary", { textContent: "Why it thinks these will work" }), ...b.attacks.map(a => para(`${a.name}. ${a.why}`))));
+      story("attacker", "Attacker. ", `Found ${b.attacks.length} ${v.attacked === current(v) ? "more " : ""}way${b.attacks.length === 1 ? "" : "s"} that might break plan ${current(v)}`,
+        el("ol", { className: "steps-list" }, ...b.attacks.map(a => el("li", {}, el("b", { textContent: a.name }), para(attackInWords(a))))),
+        fold("Read the Attacker’s own notes", el("blockquote", {}, ...b.attacks.map((a, i) => para(`${i + 1}. ${a.why}`)))));
+      v.attacked = current(v);
       return;
     case "Rehearsed": return rehearsed(v, b.attack, b.report);
     case "AttackVoid":
@@ -226,15 +238,20 @@ function rehearsed(v, attack, r) {
   if (v.shown === cell) drawChart(v);
   const plan = planName(cell.plan);
   if (r.pass) {
-    const last = $("story").lastElementChild;
-    if (last?.classList.contains("pass")) last.append(`, ${testName(cell.name)}`);
-    else $("story").append(el("li", { className: "pass", textContent: `✓ ${plan} held: ${testName(cell.name)}` }));
+    let line = $("story").lastElementChild;
+    if (!line?.classList.contains("pass")) {
+      $("story").append(line = el("li", { className: "pass" }));
+      line.held = [0, 0];
+    }
+    line.held[cell.own ? 1 : 0]++;
+    const [usual, attacks] = line.held;
+    line.textContent = `✓ ${plan} ${[usual && (usual === 4 ? "passed all 4 usual tests" : `passed ${count(usual, "usual test")}`), attacks && `survived ${count(attacks, "attack")}`].filter(Boolean).join(" and ")}`;
     return;
   }
   if (again) return note("It broke the plan again, so the Attacker wins this round.");
   const raw = (r.findings ?? []).join("\n");
   story("lost", r.harmed ? "The app was hurt. " : "Stopped safely. ", `${plan} broke: ${testName(attack.name)}`,
-    para(plain(raw)), el("details", {}, el("summary", { textContent: "Exact measurements" }), el("pre", { textContent: raw })));
+    cell.own && para(attackInWords(attack)), el("p", { className: "result", textContent: plain(raw) }), fold("Exact measurements", el("pre", { textContent: raw })));
 }
 
 // plain puts a measured failure into everyday words. The exact text is always shown beside it.
@@ -253,13 +270,6 @@ function plain(raw) {
   if (/is violated by some row/.test(raw)) say.push("Existing rows broke the new rule, so the migration failed.");
   if (/did not finish/.test(raw)) say.push("The migration ran out of time.");
   return say.join(" ") || "The migration failed.";
-}
-
-function opText(o) {
-  const lock = o.lock_timeout_ms ? `   [gives up a lock after ${o.lock_timeout_ms} ms, up to ${o.max_tries} tries]` : "";
-  if (o.kind === "sync_columns") return `keep ${o.table}.${o.column_a} and ${o.table}.${o.column_b} equal${lock}`;
-  if (o.kind === "backfill") return `UPDATE ${o.table} SET ${o.set_sql}${o.where_sql ? ` WHERE ${o.where_sql}` : ""}, ${o.batch_size} ids at a time${lock}`;
-  return [o.drop_sync_on && `stop syncing ${o.drop_sync_on}`, ...(o.statements ?? [])].filter(Boolean).join(";\n          ") + lock;
 }
 
 // ---------- score and chart ----------
