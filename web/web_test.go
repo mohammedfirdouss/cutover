@@ -159,7 +159,7 @@ func TestVisitorsArrivingTogetherCannotOverfillTheQueue(t *testing.T) {
 	for i := range 30 {
 		all.Go(func() {
 			req, _ := http.NewRequest("POST", srv.URL+"/api/runs", strings.NewReader(`{"case":"foreign-key"}`))
-			req.Header.Set("X-Forwarded-For", "10.0.0."+strings.Repeat("1", i%3+1)+string(rune('0'+i/3)))
+			req.Header.Set("CF-Connecting-IP", "10.0.0."+strings.Repeat("1", i%3+1)+string(rune('0'+i/3)))
 			resp, err := http.DefaultClient.Do(req)
 			if err != nil {
 				t.Error(err)
@@ -217,4 +217,23 @@ func TestStreamLimits(t *testing.T) {
 		}
 	}
 	t.Errorf("closed streams still count: got %d", got)
+}
+
+func TestVisitorAddress(t *testing.T) {
+	for _, c := range []struct {
+		proxy            bool
+		cloudflare, want string
+	}{
+		{true, "203.0.113.7", "203.0.113.7"},
+		{true, "2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"},
+		{true, "2001:db8:1:2:bbbb::9", "2001:db8:1:2::/64"},
+		{false, "203.0.113.7", "192.0.2.1"},
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Header.Set("CF-Connecting-IP", c.cloudflare)
+		r.Header.Set("X-Forwarded-For", "198.51.100.1")
+		if got := (&Site{proxy: c.proxy}).visitor(r); got != c.want {
+			t.Errorf("proxy %v, %s: got %s, want %s", c.proxy, c.cloudflare, got, c.want)
+		}
+	}
 }

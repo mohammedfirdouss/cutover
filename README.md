@@ -2,6 +2,8 @@
 
 AI can write a database migration that passes the usual safety tests. Cutover sends a second AI to break it, on a real Postgres, before production does.
 
+**Live demo: https://cutover-73j8.onrender.com** (the free host sleeps, so the first load can take a minute). Recorded runs always play; live runs need the runner to be online.
+
 You pick a risky schema change. A **Planner** agent writes a phased, zero-downtime plan for it. An **Attacker** agent studies that plan and designs a situation meant to break it: a long report, a crash halfway through, an import with odd IDs. Code runs each situation against a live database while an app sends it queries, and code alone decides who won. When a plan breaks, the Planner gets the evidence and tries again, up to five times.
 
 A plan passes when it survives every fixed attack and two rounds from the Attacker.
@@ -51,7 +53,7 @@ set -a; . ./.env; set +a
 go run . try foreign-key    # one run, in the terminal
 ```
 
-The runner never spends more than `CUTOVER_BUDGET_USD`. Before each agent step it sets aside $0.88, the most that step could cost, so it stops that much early. Spending is added up across runs in `spend.log`; delete the file to start again from zero.
+The runner never spends more than `CUTOVER_BUDGET_USD`. Before each agent step it sets aside $0.88, the most that step could cost, so it stops that much early. Spending is added up across runs in `spend.log`; delete the file to start again from zero. A call that is cut off by "Kill the worker" is billed but not counted.
 
 For the web page, start the site and a runner in two terminals (load `.env` in both), then open http://127.0.0.1:8080.
 

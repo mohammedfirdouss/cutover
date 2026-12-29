@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -43,7 +44,7 @@ type Site struct {
 	log   *run.Log
 	cases map[string]lab.Case
 	token string
-	proxy bool // trust the last X-Forwarded-For entry, which our host's proxy writes
+	proxy bool // trust CF-Connecting-IP, which Cloudflare sets in front of our host and visitors cannot
 
 	mu       sync.Mutex
 	seen     time.Time // the runner's last request
@@ -240,11 +241,16 @@ func (s *Site) submit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Site) visitor(r *http.Request) string {
-	if s.proxy {
-		hops := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
-		return strings.TrimSpace(hops[len(hops)-1])
-	}
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if s.proxy {
+		host = r.Header.Get("CF-Connecting-IP")
+	}
+	// One home or phone usually holds a whole IPv6 /64, so count it as one visitor.
+	if ip, err := netip.ParseAddr(host); err == nil && ip.Is6() && !ip.Is4In6() {
+		if block, err := ip.Prefix(64); err == nil {
+			return block.String()
+		}
+	}
 	return host
 }
 
