@@ -4,6 +4,10 @@
 
 **[Live demo](https://cutover-73j8.onrender.com)**: watch a recorded run. The first load can take a minute, because the free host sleeps.
 
+[![Watch the Cutover film](docs/demo.jpg)](https://youtu.be/Xt4KP_KS0Hc)
+
+**[Watch the film](https://youtu.be/Xt4KP_KS0Hc)** (2 minutes): a real run, from the first freeze to the attack that breaks the plan.
+
 ## Why
 
 Changing a live database can freeze an app or lose data. AI now writes these changes. They look safe and pass the usual tests, yet still fail when something unexpected happens.
@@ -91,4 +95,4 @@ go test ./...     # no database or API key needed
 
 ## Built with
 
-Go, Postgres 16, Claude Opus 5.6 through the [Anthropic Go SDK](https://github.com/anthropics/anthropic-sdk-go), [pgx](https://github.com/jackc/pgx), [go-pgquery](https://github.com/wasilibs/go-pgquery) and [modernc SQLite](https://gitlab.com/cznic/sqlite). Built in December 2026 for the Zyrelyx Global AI Hackathon, with Claude Code as a coding assistant.
+Go, Postgres 16, Claude Opus 5.6 through the [Anthropic Go SDK](https://github.com/anthropics/anthropic-sdk-go), [pgx](https://github.com/jackc/pgx), [go-pgquery](https://github.com/wasilibs/go-pgquery) and [modernc SQLite](https://gitlab.com/cznic/sqlite). Built in December 2026 for the Zyrelyx Global AI Hackathon, with Claude Code as a coding assistant. The film uses [Remotion](https://www.remotion.dev) and [Three.js](https://threejs.org), with an AI voice from YarnGPT.
