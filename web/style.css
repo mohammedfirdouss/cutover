@@ -111,9 +111,16 @@ figcaption { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: base
 #story h5 span { color: var(--held); }
 #story .attacker h5 span, #story .lost h5 span { color: var(--broke); }
 #story .lost { border: 2px solid var(--coral); }
-#story ul { margin: .5rem 0 0; padding-left: 1.2rem; }
-#story ul li { all: revert; margin: .3rem 0; }
-#story .again { margin-top: .4rem; font-weight: 600; }
+#story .steps-list { margin: .75rem 0 .5rem; padding-left: 1.5rem; }
+#story .steps-list li { all: revert; margin: 0 0 .75rem; padding-left: .35rem; }
+#story .steps-list li::marker { color: var(--held); font-weight: 700; }
+#story .result { margin-top: .35rem; font-weight: 600; }
+#story .again { margin-top: .4rem; }
+#story .attacker .steps-list li::marker { color: var(--broke); }
+#story small { display: block; font-size: .9375rem; color: var(--soft); }
+#story details + small { margin-top: .5rem; }
+blockquote p + p { margin-top: .6rem; }
+blockquote { margin: .5rem 0 .25rem; padding-left: 1rem; border-left: 1px solid var(--line); max-width: 65ch; color: var(--soft); }
 summary { cursor: pointer; padding: .5rem 0 0; }
 pre { font: .8125rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0 0; padding: .9rem; border-radius: 8px; background: var(--tint); }
 
