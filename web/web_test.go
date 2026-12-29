@@ -120,6 +120,9 @@ func TestReconnectingBrowserMissesNothing(t *testing.T) {
 	if _, rest := do(t, "GET", events+"?after=2", "", ""); strings.Contains(rest, "one") || !strings.Contains(rest, "two") {
 		t.Errorf("stream reopened by the page:\n%s", rest)
 	}
+	if _, rest := do(t, "GET", events+"?after=4", "", ""); strings.Contains(rest, "id: ") || !strings.Contains(rest, "event: end") {
+		t.Errorf("stream reopened after the last event:\n%s", rest)
+	}
 	if _, rest := do(t, "GET", events, "", "2"); strings.Contains(rest, "one") || !strings.Contains(rest, "two") || !strings.Contains(rest, "event: end") {
 		t.Errorf("resumed stream:\n%s", rest)
 	}

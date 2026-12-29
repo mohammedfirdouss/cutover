@@ -25,7 +25,7 @@
     </div>
     <figure>
       <table>
-        <caption>11 AI-written plans in our benchmark. All passed the four usual tests. The Attacker finished with 10 and broke all 10.</caption>
+        <caption>The first plans AI wrote in our benchmark. All 11 passed the four usual tests. The Attacker finished with 10 and broke all 10.</caption>
         <thead><tr><th scope="col"><span class="hide">Plan</span></th><th scope="col">Busy app</th><th scope="col">Crash</th><th scope="col">Long job</th><th scope="col">Locked row</th><th scope="col" class="us">Our Attacker</th></tr></thead>
         <tbody>
           <tr class=first><th scope="row"><b>Add a unique index</b><span>AI, no hints</span></th><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="broke">✕</td></tr>
@@ -54,7 +54,7 @@
       <li class="attacker"><h3>The Attacker tries to break it</h3><p>A second AI reads the plan and sets up a bad moment for it: a long report, a crash, an awkward import.</p></li>
       <li><h3>Code decides who won</h3><p>A failed query, a freeze over half a second, lost data or a failed migration means the plan loses. No AI gets a vote.</p></li>
     </ol>
-    <p class="loop">When a plan loses, the Planner sees the evidence and tries again, up to five times.</p>
+    <p class="loop">When a plan loses, the Planner sees the evidence and writes another, up to five plans in all.</p>
   </section>
 
   <section class="band tint" id="watch" aria-labelledby="watch-h">
@@ -73,7 +73,7 @@
         <div>
           <h4>Score</h4>
           <ol id="score"></ol>
-          <p class="hint">✓ held, ✕ broke. Pick one to see its traffic.</p>
+          <p class="hint">✓ held, ✕ broke, – unfair attack, not counted. Pick one to see its traffic.</p>
         </div>
         <figure>
           <figcaption><h4 id="chart-h">App traffic</h4><span class="key"><i class="ok"></i>queries answered</span><span class="key"><i class="bad"></i>failed</span></figcaption>
@@ -90,7 +90,7 @@
   <section class="band" id="results" aria-labelledby="results-h">
     <h2 id="results-h">What we can and can’t claim</h2>
     <div class="claims">
-      <div><p class="big">10 of 10</p><p>AI plans broken by the Attacker, out of the 10 it finished testing. All 10 had passed the four usual tests. Every break was checked as fair and repeated. All of them stopped safely without hurting the app.</p></div>
+      <div><p class="big">10 of 10</p><p>first plans broken by the Attacker, out of the 10 it finished testing. All 10 had passed the four usual tests. Every break was checked as fair and repeated. All of them stopped safely without hurting the app.</p></div>
       <div><p class="big">0</p><p>plans survived the whole exam, including ours. Finding failures works. Fixing them automatically is not proven, and two repairs damaged data in rehearsal. The Attacker caught both.</p></div>
     </div>
     <p class="fine">We locked eight new migrations before any AI saw them. The budget covered four, and each approach ran once, so this shows a pattern and not a rate. We wrote the migrations ourselves. <a href="https://github.com/mohammedfirdouss/cutover#results">Full results and raw data</a></p>
