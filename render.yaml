@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: cutover
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/state
+    envVars:
+      - key: CUTOVER_TOKEN
+        sync: false

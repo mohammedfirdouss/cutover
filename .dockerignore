@@ -1,0 +1,6 @@
+.env
+.git
+.audit
+risktest
+*.db*
+spend.log

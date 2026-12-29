@@ -1,0 +1,22 @@
+{
+  "name": "rename-checked",
+  "title": "Rename a column that has a check and an index, 500,000 orders",
+  "seed": "CREATE TABLE orders (id bigserial PRIMARY KEY, customer_id bigint NOT NULL, total int NOT NULL); INSERT INTO orders (customer_id, total) SELECT 1 + g % 50000, g % 1000 FROM generate_series(1, 500000) g; ALTER TABLE orders ADD CONSTRAINT orders_total_check CHECK (total >= 0); CREATE INDEX orders_total_idx ON orders (total);",
+  "change": "ALTER TABLE orders RENAME COLUMN total TO amount",
+  "tables": [
+    "orders"
+  ],
+  "rows": 500000,
+  "old": {
+    "table": "orders",
+    "column": "total",
+    "insert": "INSERT INTO orders (customer_id, total) VALUES (1, $1)"
+  },
+  "new": {
+    "table": "orders",
+    "column": "amount",
+    "insert": "INSERT INTO orders (customer_id, amount) VALUES (1, $1)"
+  },
+  "original": "id % 1000",
+  "value": "int"
+}

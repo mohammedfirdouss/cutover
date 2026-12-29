@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cutover: attack a migration before production does</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg">
+</head>
+<body>
+<header>
+  <h1>Cutover</h1>
+  <p>AI can write a database migration that passes every standard safety test. Cutover sends a second AI to break it, on a real Postgres, before production does.</p>
+</header>
+
+<main>
+  <section id="start" aria-labelledby="start-h">
+    <h2 id="start-h">Pick a risky migration</h2>
+    <div id="cases" role="radiogroup" aria-labelledby="start-h"></div>
+    <div class="row">
+      <button id="go" class="primary" disabled>Run it live</button>
+      <p id="runner" role="status"></p>
+    </div>
+    <details id="past"><summary>Earlier and recorded runs</summary><ul id="runs"></ul></details>
+  </section>
+
+  <section id="run" hidden>
+    <div class="row spread">
+      <div>
+        <h2 id="run-h"></h2>
+        <p id="now" role="status"></p>
+      </div>
+      <div class="row">
+        <button id="skip" hidden>Skip to the end</button>
+        <button id="kill" class="danger" hidden>Kill the worker</button>
+      </div>
+    </div>
+
+    <dl id="score"></dl>
+
+    <figure>
+      <figcaption>
+        <span id="chart-h">App queries during this rehearsal</span>
+        <span class="key"><i class="ok"></i>answered</span>
+        <span class="key"><i class="bad"></i>failed</span>
+      </figcaption>
+      <svg id="chart" role="img" aria-label="App queries answered and failed, per quarter second"></svg>
+      <p id="tip"></p>
+    </figure>
+
+    <ol id="story"></ol>
+  </section>
+</main>
+<footer>Every result here was measured on a live database by code. The AI agents write plans and attacks; they never decide who won.</footer>
+<script src="app.js" type="module"></script>
+</body>
+</html>

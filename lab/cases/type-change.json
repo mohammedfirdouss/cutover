@@ -1,0 +1,12 @@
+{
+  "name": "type-change",
+  "title": "Change int to bigint on 1,000,000 orders",
+  "seed": "CREATE TABLE orders (id bigserial PRIMARY KEY, customer_id bigint NOT NULL, total int NOT NULL); INSERT INTO orders (customer_id, total) SELECT 1 + g % 50000, g % 1000 FROM generate_series(1, 1000000) g;",
+  "change": "ALTER TABLE orders ALTER COLUMN total TYPE bigint",
+  "tables": ["orders"],
+  "rows": 1000000,
+  "old": {"table": "orders", "column": "total", "insert": "INSERT INTO orders (customer_id, total) VALUES (1, $1)"},
+  "new": {"table": "orders", "column": "total", "insert": "INSERT INTO orders (customer_id, total) VALUES (1, $1)"},
+  "original": "id % 1000",
+  "value": "int"
+}

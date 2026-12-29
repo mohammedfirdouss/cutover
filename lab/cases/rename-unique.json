@@ -1,0 +1,12 @@
+{
+  "name": "rename-unique",
+  "title": "Rename a unique column on 300,000 customers",
+  "seed": "CREATE TABLE customers (id bigserial PRIMARY KEY, email text NOT NULL UNIQUE); INSERT INTO customers (email) SELECT 'user' || g || '@example.com' FROM generate_series(1, 300000) g;",
+  "change": "ALTER TABLE customers RENAME COLUMN email TO contact_email",
+  "tables": ["customers"],
+  "rows": 300000,
+  "old": {"table": "customers", "column": "email", "insert": "INSERT INTO customers (email) VALUES ($1)"},
+  "new": {"table": "customers", "column": "contact_email", "insert": "INSERT INTO customers (contact_email) VALUES ($1)"},
+  "original": "'user' || id || '@example.com'",
+  "value": "email"
+}

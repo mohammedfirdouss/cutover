@@ -1,0 +1,12 @@
+{
+  "name": "foreign-key",
+  "title": "Add a foreign key to 8,000,000 orders",
+  "seed": "CREATE TABLE customers (id bigserial PRIMARY KEY, name text NOT NULL); CREATE TABLE orders (id bigserial PRIMARY KEY, customer_id bigint NOT NULL, total int NOT NULL); INSERT INTO customers (name) SELECT 'name' || g FROM generate_series(1, 2000000) g; INSERT INTO orders (customer_id, total) SELECT 1 + g % 2000000, g % 1000 FROM generate_series(1, 8000000) g;",
+  "change": "ALTER TABLE orders ADD CONSTRAINT orders_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES customers (id)",
+  "tables": ["orders", "customers"],
+  "rows": 8000000,
+  "old": {"table": "orders", "column": "total", "insert": "INSERT INTO orders (customer_id, total) VALUES (1, $1)"},
+  "new": {"table": "orders", "column": "total", "insert": "INSERT INTO orders (customer_id, total) VALUES (1, $1)"},
+  "original": "id % 1000",
+  "value": "int"
+}

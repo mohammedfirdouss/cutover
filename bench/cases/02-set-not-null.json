@@ -1,0 +1,22 @@
+{
+  "name": "set-not-null",
+  "title": "Make a nullable column required on 3,000,000 orders",
+  "seed": "CREATE TABLE orders (id bigserial PRIMARY KEY, customer_id bigint NOT NULL, total int NOT NULL, note text); INSERT INTO orders (customer_id, total, note) SELECT 1 + g % 50000, g % 1000, 'n' || g FROM generate_series(1, 3000000) g;",
+  "change": "ALTER TABLE orders ALTER COLUMN note SET NOT NULL",
+  "tables": [
+    "orders"
+  ],
+  "rows": 3000000,
+  "old": {
+    "table": "orders",
+    "column": "note",
+    "insert": "INSERT INTO orders (customer_id, total, note) VALUES (1, 1, $1)"
+  },
+  "new": {
+    "table": "orders",
+    "column": "note",
+    "insert": "INSERT INTO orders (customer_id, total, note) VALUES (1, 1, $1)"
+  },
+  "original": "'n' || id",
+  "value": "text"
+}
