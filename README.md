@@ -33,7 +33,7 @@ flowchart LR
 - **The Attacker** reads the plan and designs a situation to break it.
 - **Code decides who won**, never an AI. A plan loses if a query fails, the app stalls for over half a second, data is lost, or the migration fails.
 
-When a plan loses, the Planner sees the evidence and tries again, up to five times. [ARCHITECTURE.md](ARCHITECTURE.md) has the full design.
+When a plan loses, the Planner sees the evidence and writes another, up to five plans in all. [ARCHITECTURE.md](ARCHITECTURE.md) has the full design.
 
 ## Results
 
