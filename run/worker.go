@@ -154,10 +154,7 @@ func (w *Worker) perform(ctx context.Context, step Step, l Lab, c lab.Case, emit
 	case AskAttacker:
 		st.Brief.Problem = l.Problem()
 		a, err := w.Agents.Attack(ctx, st.Brief, called)
-		if errors.Is(err, agent.ErrInvalid) {
-			return AttacksRefused{err.Error()}, nil
-		}
-		return AttacksProposed{a}, err
+		return AttacksProposed{a}, err // unusable attacks are a failed step, so a plan never passes without facing any
 	}
 	return nil, fmt.Errorf("no performer for %T", step)
 }

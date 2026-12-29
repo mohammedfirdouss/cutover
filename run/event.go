@@ -49,9 +49,6 @@ type (
 	AttacksProposed struct {
 		Attacks []lab.Attack `json:"attacks"`
 	}
-	AttacksRefused struct {
-		Reason string `json:"reason"`
-	}
 	Measured struct { // for the page only
 		Bucket lab.Bucket `json:"bucket"`
 	}
@@ -83,7 +80,7 @@ type Outcome struct {
 }
 
 var catalog = []Event{Queued{}, StepStarted{}, StepFailed{}, ModelCalled{}, PlanProposed{}, PlanRefused{}, AttacksProposed{},
-	AttacksRefused{}, Measured{}, Rehearsed{}, AttackVoid{}, AttackFair{}, Finished{}}
+	Measured{}, Rehearsed{}, AttackVoid{}, AttackFair{}, Finished{}}
 
 var kinds = func() map[string]reflect.Type {
 	m := map[string]reflect.Type{}
@@ -179,8 +176,6 @@ func (e AttacksProposed) apply(s *State) error {
 	}
 	return s.advance()
 }
-
-func (e AttacksRefused) apply(s *State) error { s.last().Rounds++; return s.advance() }
 
 func (e Rehearsed) apply(s *State) error {
 	a := s.last()

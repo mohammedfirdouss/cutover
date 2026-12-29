@@ -314,8 +314,6 @@ func describe(e run.Event) string {
 			s += fmt.Sprintf("\n    %s: %s", a.Name, a.Why)
 		}
 		return s
-	case run.AttacksRefused:
-		return "  attacks refused: " + e.Reason
 	case run.Rehearsed:
 		return "  " + e.Report.Summary()
 	case run.AttackVoid:

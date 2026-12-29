@@ -290,3 +290,18 @@ func TestAgentsNeverSeeEachOthersReasoning(t *testing.T) {
 		t.Fatalf("asked %v", asked)
 	}
 }
+
+type noAttacks struct{ fakeAgents }
+
+func (noAttacks) Attack(context.Context, agent.AttackerBrief, func(agent.Call)) ([]lab.Attack, error) {
+	return nil, agent.ErrInvalid
+}
+
+func TestAPlanCannotPassWithoutFacingAnAttack(t *testing.T) {
+	log := openLog(t)
+	id := submit(t, log, Cutover)
+	st, err := testWorker(t, log, &fakeLab{}, noAttacks{}).Drive(context.Background(), id)
+	if err != nil || st.Outcome.Result != Infrastructure {
+		t.Errorf("got %+v %v", st.Outcome, err)
+	}
+}

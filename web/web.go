@@ -33,6 +33,9 @@ const (
 	perVisitor   = 3 // runs an hour
 	runnerSilent = 15 * time.Second
 	maxBody      = 4 << 20
+	pageSize     = 100 // events held in memory for each open stream
+	maxStreams   = 100
+	perWatcher   = 10 // open streams a visitor
 	recorded     = "recorded-"
 )
 
@@ -46,6 +49,10 @@ type Site struct {
 	seen     time.Time // the runner's last request
 	kill     bool
 	visitors map[string][]time.Time
+	watching map[string]int
+	streams  int
+
+	queueing sync.Mutex // counting the queue and joining it are one step
 }
 
 func New(ctx context.Context, log *run.Log, token string, behindProxy bool) (*Site, error) {
@@ -56,7 +63,7 @@ func New(ctx context.Context, log *run.Log, token string, behindProxy bool) (*Si
 	if err != nil {
 		return nil, err
 	}
-	s := &Site{log: log, cases: cases, token: token, proxy: behindProxy, visitors: map[string][]time.Time{}}
+	s := &Site{log: log, cases: cases, token: token, proxy: behindProxy, visitors: map[string][]time.Time{}, watching: map[string]int{}}
 	return s, s.loadRecordings(ctx)
 }
 
@@ -209,6 +216,8 @@ func (s *Site) submit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "The live runner is offline. Recorded runs still play.", http.StatusServiceUnavailable)
 		return
 	}
+	s.queueing.Lock()
+	defer s.queueing.Unlock()
 	n, err := s.log.Unfinished(r.Context())
 	if err != nil {
 		http.Error(w, "could not read the queue", http.StatusInternalServerError)
@@ -270,8 +279,39 @@ func (s *Site) requestKill(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusAccepted)
 }
 
+func (s *Site) watch(who string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.streams >= maxStreams || s.watching[who] >= perWatcher {
+		return false
+	}
+	s.streams++
+	s.watching[who]++
+	return true
+}
+
+func (s *Site) unwatch(who string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.streams--
+	if s.watching[who]--; s.watching[who] == 0 {
+		delete(s.watching, who)
+	}
+}
+
 // follow streams a run from any point. The sequence number is the stream ID, so a reconnecting browser misses nothing.
 func (s *Site) follow(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if first, err := s.log.Page(r.Context(), id, 0, 1); err != nil || len(first) == 0 {
+		http.Error(w, "no such run", http.StatusNotFound)
+		return
+	}
+	who := s.visitor(r)
+	if !s.watch(who) {
+		http.Error(w, "Too many people are watching. Try again in a minute.", http.StatusTooManyRequests)
+		return
+	}
+	defer s.unwatch(who)
 	after, _ := strconv.Atoi(r.Header.Get("Last-Event-ID"))
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-store")
@@ -279,10 +319,11 @@ func (s *Site) follow(w http.ResponseWriter, r *http.Request) {
 	out := http.NewResponseController(w)
 	beat := time.Now()
 	for {
-		entries, err := s.log.Read(r.Context(), r.PathValue("id"), after)
+		entries, err := s.log.Page(r.Context(), id, after, pageSize)
 		if err != nil {
 			return
 		}
+		_ = out.SetWriteDeadline(time.Now().Add(20 * time.Second)) // drop a browser that stops reading
 		for _, e := range entries {
 			data, err := json.Marshal(e)
 			if err != nil {
@@ -304,6 +345,9 @@ func (s *Site) follow(w http.ResponseWriter, r *http.Request) {
 			if out.Flush() != nil {
 				return
 			}
+		}
+		if len(entries) == pageSize {
+			continue
 		}
 		select {
 		case <-r.Context().Done():

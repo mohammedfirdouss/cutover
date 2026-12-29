@@ -167,15 +167,12 @@ function show(v, kind, b) {
       story("attacker", `Attacker: ${b.attacks.length} ideas against plan ${v.attempts.length - 1}`,
         el("ul", {}, ...b.attacks.map(a => el("li", {}, el("b", { textContent: a.name }), para(a.why)))));
       return;
-    case "AttacksRefused":
-      v.started = 0;
-      story("attacker", "The Attacker's ideas could not be used", para(b.reason, "soft"));
-      return;
     case "Rehearsed": {
       v.started = 0;
       const r = b.report, plan = v.attempts.at(-1);
       plan.failed = Math.max(plan.failed ?? 0, r.app_queries_failed);
       plan.stall = Math.max(plan.stall ?? 0, r.worst_read_stall_ms, r.worst_write_stall_ms);
+      plan.broken ||= !r.pass;
       const mine = v.current;
       story(r.pass ? "" : "lost", `${capital(planName(v.attempts.length - 1))} against: ${b.attack.name}`,
         el("p", {}, el("span", { className: r.pass ? "held" : "broke", textContent: r.pass ? "Held. " : r.harmed ? "Broke the app. " : "Gave up safely. " }),
@@ -212,7 +209,7 @@ function opText(o) {
 
 function drawScore(v) {
   const first = v.attempts[0], last = v.attempts.at(-1);
-  const pair = (label, a) => [`Worst for ${label}`, a.failed == null ? "–" : `${a.failed} failed`, a.stall == null ? "not tested yet" : `longest pause ${a.stall} ms`];
+  const pair = (label, a) => [`${capital(label)}${a.broken ? ": broken" : ""}`, a.failed == null ? "–" : `${a.failed} failed`, a.stall == null ? "not tested yet" : `app queries, longest pause ${a.stall} ms`];
   const cells = [pair("the original", first)];
   if (last !== first) cells.push(pair(planName(last.n), last));
   cells.push(["Plans written", String(v.attempts.length - 1), count(v.rehearsals.length, "rehearsal")], ["AI cost", `$${v.usd.toFixed(2)}`, count(v.calls, "call")]);

@@ -72,7 +72,12 @@ func (l *Log) Append(ctx context.Context, id string, after int, events ...Event)
 }
 
 func (l *Log) Read(ctx context.Context, id string, after int) ([]Entry, error) {
-	rows, err := l.db.QueryContext(ctx, `SELECT seq, at, kind, body FROM events WHERE run = ? AND seq > ? ORDER BY seq`, id, after)
+	return l.Page(ctx, id, after, -1)
+}
+
+// Page reads at most limit events; a negative limit reads them all.
+func (l *Log) Page(ctx context.Context, id string, after, limit int) ([]Entry, error) {
+	rows, err := l.db.QueryContext(ctx, `SELECT seq, at, kind, body FROM events WHERE run = ? AND seq > ? ORDER BY seq LIMIT ?`, id, after, limit)
 	if err != nil {
 		return nil, err
 	}

@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"io"
@@ -8,6 +9,8 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"cutover/run"
@@ -134,4 +137,84 @@ func TestKillIsDeliveredOnce(t *testing.T) {
 			t.Errorf("kill requested: got %v %v, want %v", got, err, want)
 		}
 	}
+}
+
+func TestVisitorsArrivingTogetherCannotOverfillTheQueue(t *testing.T) {
+	log, err := run.Open(filepath.Join(t.TempDir(), "log.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer log.Close()
+	s, err := New(t.Context(), log, token, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(s.Handler())
+	defer srv.Close()
+	if _, err := (Remote{Site: srv.URL, Token: token}).Waiting(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var accepted atomic.Int32
+	var all sync.WaitGroup
+	for i := range 30 {
+		all.Go(func() {
+			req, _ := http.NewRequest("POST", srv.URL+"/api/runs", strings.NewReader(`{"case":"foreign-key"}`))
+			req.Header.Set("X-Forwarded-For", "10.0.0."+strings.Repeat("1", i%3+1)+string(rune('0'+i/3)))
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			resp.Body.Close()
+			if resp.StatusCode == http.StatusOK {
+				accepted.Add(1)
+			}
+		})
+	}
+	all.Wait()
+	if n := accepted.Load(); n != maxWaiting {
+		t.Errorf("%d runs accepted, want %d", n, maxWaiting)
+	}
+}
+
+func TestStreamLimits(t *testing.T) {
+	srv, runner := site(t)
+	if code, _ := do(t, "GET", srv.URL+"/api/runs/nope/events", "", ""); code != http.StatusNotFound {
+		t.Errorf("unknown run: got %d", code)
+	}
+	_, _ = runner.Waiting(t.Context())
+	do(t, "POST", srv.URL+"/api/runs", `{"case":"foreign-key"}`, "")
+	id, err := runner.Waiting(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, hangUp := context.WithCancel(t.Context())
+	open := func() int {
+		req, _ := http.NewRequestWithContext(ctx, "GET", srv.URL+"/api/runs/"+id+"/events", nil)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resp.StatusCode == http.StatusOK {
+			_, _ = bufio.NewReader(resp.Body).ReadString('\n')
+		}
+		return resp.StatusCode
+	}
+	for i := range perWatcher {
+		if got := open(); got != http.StatusOK {
+			t.Fatalf("stream %d: got %d", i, got)
+		}
+	}
+	if got := open(); got != http.StatusTooManyRequests {
+		t.Errorf("one stream too many: got %d", got)
+	}
+	hangUp()
+	ctx = t.Context()
+	got := 0
+	for range 50 {
+		if got = open(); got == http.StatusOK {
+			return
+		}
+	}
+	t.Errorf("closed streams still count: got %d", got)
 }
