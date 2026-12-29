@@ -4,54 +4,99 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cutover: attack a migration before production does</title>
+<meta name="description" content="AI-written database migrations pass the usual safety tests. Cutover sends a second AI to break them on a real Postgres first.">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="icon.svg">
 </head>
 <body>
-<header>
-  <h1>Cutover</h1>
-  <p>AI can write a database migration that passes the usual safety tests. Cutover sends a second AI to break it, on a real Postgres, before production does.</p>
+<header class="band">
+  <nav aria-label="Main">
+    <a class="logo" href="#top">Cutover</a>
+    <a href="#how">How it works</a>
+    <a href="#watch">Watch a run</a>
+    <a href="#results">Results</a>
+    <a href="https://github.com/mohammedfirdouss/cutover">Code</a>
+  </nav>
+  <div class="hero" id="top">
+    <div>
+      <h1>AI database changes pass the tests. Then we attack them.</h1>
+      <p>Changing a live database can freeze your app or lose data. AI now writes those changes, and they look safe. Cutover sends a second AI to break each one on a real Postgres, so you find out before your users do.</p>
+      <p class="row"><a class="button" href="#watch" id="play">Watch an attack</a><a class="quiet" href="#how">How it works</a></p>
+    </div>
+    <figure>
+      <table>
+        <caption>11 AI-written plans in our benchmark. All passed the four usual tests. The Attacker finished with 10 and broke all 10.</caption>
+        <thead><tr><th scope="col"><span class="hide">Plan</span></th><th scope="col">Busy app</th><th scope="col">Crash</th><th scope="col">Long job</th><th scope="col">Locked row</th><th scope="col" class="us">Our Attacker</th></tr></thead>
+        <tbody>
+          <tr class=first><th scope="row"><b>Add a unique index</b><span>AI, no hints</span></th><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="broke">✕</td></tr>
+          <tr><th scope="row"><span>AI, told the dangers</span></th><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="broke">✕</td></tr>
+          <tr><th scope="row"><span>Cutover’s Planner</span></th><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="broke">✕</td></tr>
+          <tr class=first><th scope="row"><b>Make a column required</b><span>AI, no hints</span></th><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="broke">✕</td></tr>
+          <tr><th scope="row"><span>AI, told the dangers</span></th><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="broke">✕</td></tr>
+          <tr><th scope="row"><span>Cutover’s Planner</span></th><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="broke">✕</td></tr>
+          <tr class=first><th scope="row"><b>Change a number type</b><span>AI, no hints</span></th><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="broke">✕</td></tr>
+          <tr><th scope="row"><span>AI, told the dangers</span></th><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="broke">✕</td></tr>
+          <tr><th scope="row"><span>Cutover’s Planner</span></th><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="broke">✕</td></tr>
+          <tr class=first><th scope="row"><b>Rename a column</b><span>AI, no hints</span></th><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="broke">✕</td></tr>
+          <tr><th scope="row"><span>AI, told the dangers</span></th><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="held">✓</td><td class="none">not finished</td></tr>
+        </tbody>
+      </table>
+    </figure>
+  </div>
 </header>
 
 <main>
-  <section id="start" aria-labelledby="start-h">
-    <h2 id="start-h">Pick a risky migration</h2>
-    <div id="cases" role="radiogroup" aria-labelledby="start-h"></div>
-    <div class="row">
-      <button id="go" class="primary" disabled>Run it live</button>
-      <p id="runner" role="status"></p>
-    </div>
-    <details id="past"><summary>Earlier and recorded runs</summary><ul id="runs"></ul></details>
+  <section class="band" id="how" aria-labelledby="how-h">
+    <h2 id="how-h">Two AIs compete. Code keeps score.</h2>
+    <ol class="steps">
+      <li class="planner"><h3>The Planner writes a plan</h3><p>An AI turns one risky change into small steps meant to run while your app stays up.</p></li>
+      <li><h3>We rehearse it for real</h3><p>The plan runs on a real Postgres with up to 8 million rows, while a test app keeps reading and writing.</p></li>
+      <li class="attacker"><h3>The Attacker tries to break it</h3><p>A second AI reads the plan and sets up a bad moment for it: a long report, a crash, an awkward import.</p></li>
+      <li><h3>Code decides who won</h3><p>A failed query, a freeze over half a second, lost data or a failed migration means the plan loses. No AI gets a vote.</p></li>
+    </ol>
+    <p class="loop">When a plan loses, the Planner sees the evidence and tries again, up to five times.</p>
   </section>
 
-  <section id="run" hidden>
-    <div class="row spread">
-      <div>
-        <h2 id="run-h"></h2>
-        <p id="now" role="status"></p>
-      </div>
-      <div class="row">
-        <button id="skip" hidden>Skip to the end</button>
-        <button id="kill" class="danger" hidden>Kill the worker</button>
-      </div>
+  <section class="band tint" id="watch" aria-labelledby="watch-h">
+    <h2 id="watch-h">Watch a run</h2>
+    <div class="picker">
+      <div><h3>Recorded</h3><p>Real runs, played back about 20 times faster.</p><div id="recorded" class="choices"></div></div>
+      <div><h3>Live</h3><p id="runner" role="status">Checking whether the live runner is online.</p><div id="cases" class="choices"></div></div>
     </div>
+    <div id="run" hidden>
+      <div class="row spread">
+        <div><h3 id="run-h"></h3><p id="now" role="status"></p></div>
+        <div class="row"><button id="skip" hidden>Skip to the end</button><button id="kill" class="danger" hidden>Kill the worker</button></div>
+      </div>
+      <p id="kill-why" hidden>This stops the worker process for real. A new one reads the saved log and carries on.</p>
+      <div class="board">
+        <div>
+          <h4>Score</h4>
+          <ol id="score"></ol>
+          <p class="hint">✓ held, ✕ broke. Pick one to see its traffic.</p>
+        </div>
+        <figure>
+          <figcaption><h4 id="chart-h">App traffic</h4><span class="key"><i class="ok"></i>queries answered</span><span class="key"><i class="bad"></i>failed</span></figcaption>
+          <svg id="chart" role="img" aria-label="App queries answered and failed, per quarter second"></svg>
+          <p id="tip"></p>
+        </figure>
+      </div>
+      <h4>What happened</h4>
+      <ol id="story"></ol>
+      <p id="cost"></p>
+    </div>
+  </section>
 
-    <dl id="score"></dl>
-
-    <figure>
-      <figcaption>
-        <span id="chart-h">App queries during this rehearsal</span>
-        <span class="key"><i class="ok"></i>answered</span>
-        <span class="key"><i class="bad"></i>failed</span>
-      </figcaption>
-      <svg id="chart" role="img" aria-label="App queries answered and failed, per quarter second"></svg>
-      <p id="tip"></p>
-    </figure>
-
-    <ol id="story"></ol>
+  <section class="band" id="results" aria-labelledby="results-h">
+    <h2 id="results-h">What we can and can’t claim</h2>
+    <div class="claims">
+      <div><p class="big">10 of 10</p><p>AI plans broken by the Attacker, out of the 10 it finished testing. All 10 had passed the four usual tests. Every break was checked as fair and repeated. All of them stopped safely without hurting the app.</p></div>
+      <div><p class="big">0</p><p>plans survived the whole exam, including ours. Finding failures works. Fixing them automatically is not proven, and two repairs damaged data in rehearsal. The Attacker caught both.</p></div>
+    </div>
+    <p class="fine">We locked eight new migrations before any AI saw them. The budget covered four, and each approach ran once, so this shows a pattern and not a rate. We wrote the migrations ourselves. <a href="https://github.com/mohammedfirdouss/cutover#results">Full results and raw data</a></p>
   </section>
 </main>
-<footer>Every result here was measured on a live database by code. The AI agents write plans and attacks; they never decide who won.</footer>
+<footer class="band"><p>Cutover is open source, built for the Zyrelyx Global AI Hackathon. <a href="https://github.com/mohammedfirdouss/cutover">Read the code</a></p></footer>
 <script src="app.js" type="module"></script>
 </body>
 </html>
