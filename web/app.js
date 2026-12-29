@@ -119,7 +119,11 @@ function watch(run, scroll = true) {
       if (!v.live && !v.hurry && last) await wait(Math.min(1200, (at - last) / 20));
       if (view !== v) return;
       last = at;
-      show(v, e.kind, e.body);
+      try {
+        show(v, e.kind, e.body);
+      } catch (err) {
+        console.error("could not show", e.kind, err); // one odd event must not stop the rest
+      }
     }
   })();
 }
