@@ -32,18 +32,29 @@ async function refresh() {
   }
 }
 
-function choice(title, detail, pressed, onclick, disabled = false) {
+// fill redraws a list of buttons without taking the keyboard focus away from the one in use.
+function fill(box, ...kids) {
+  const next = el("div", {}, ...kids);
+  if (next.innerHTML === box.innerHTML) return;
+  const at = [...box.querySelectorAll("button")].indexOf(document.activeElement);
+  const key = box.contains(document.activeElement) && document.activeElement.dataset.key;
+  box.replaceChildren(...next.childNodes);
+  if (at >= 0) [...box.querySelectorAll("button")].find(b => b.dataset.key === key)?.focus({ preventScroll: true });
+}
+
+function choice(key, title, detail, pressed, onclick, disabled = false) {
   const b = el("button", { type: "button", onclick, disabled }, el("b", { textContent: title }), detail);
+  b.dataset.key = key;
   b.setAttribute("aria-pressed", pressed);
   return b;
 }
 
 function draw(runs) {
   const old = Object.keys(recordings).filter(id => runs.some(r => r.id === id));
-  $("recorded").replaceChildren(...old.map(id => choice(...recordings[id], view?.id === id, () => watch(runs.find(r => r.id === id)))));
+  fill($("recorded"), ...old.map(id => choice(id, ...recordings[id], view?.id === id, () => watch(runs.find(r => r.id === id)))));
   const now = runs.filter(r => !r.id.startsWith("recorded-")).slice(0, 5).map(r =>
-    choice(title(r), r.outcome ? "Finished. Play it back." : "Running now. Watch it.", view?.id === r.id, () => watch(r)));
-  $("cases").replaceChildren(...now, ...cases.map(c => choice(c.title, "Start a new run", false, () => start(c.name), !online)));
+    choice(r.id, title(r), r.outcome ? "Finished. Play it back." : "Running now. Watch it.", view?.id === r.id, () => watch(r)));
+  fill($("cases"), ...now, ...cases.map(c => choice(c.name, c.title, "Start a new run", false, () => start(c.name), !online)));
 }
 
 const title = r => recordings[r.id]?.[0] ?? cases.find(c => c.name === r.case)?.title ?? r.case;
@@ -178,7 +189,11 @@ function show(v, kind, b) {
         el("details", {}, el("summary", { textContent: "Why it thinks these will work" }), ...b.attacks.map(a => para(`${a.name}. ${a.why}`))));
       return;
     case "Rehearsed": return rehearsed(v, b.attack, b.report);
-    case "AttackVoid": v.started = 0; story("", "Does not count. ", "The attack was unfair", para(b.reason)); return;
+    case "AttackVoid":
+      v.started = 0;
+      if (v.cell) v.cell.state = "void";
+      drawScore(v);
+      story("", "Does not count. ", "The attack was unfair", para(b.reason)); return;
     case "AttackFair": v.started = 0; note("Checked: this does no harm without the migration, so the attack is fair. Running it again to be sure."); return;
     case "StepFailed":
       v.started = 0;
@@ -250,10 +265,11 @@ function opText(o) {
 // ---------- score and chart ----------
 
 function drawScore(v) {
-  const words = { held: "held", broke: "broke", busy: "running" };
-  $("score").replaceChildren(...v.plans.map((row, n) => el("li", {}, el("span", { textContent: planName(n) }), el("div", {}, ...row.map(c => {
-    const b = el("button", { type: "button", className: `${c.state}${c.own ? " own" : ""}`, textContent: { held: "✓", broke: "✕", busy: "…" }[c.state], title: `${testName(c.name)}: ${words[c.state]}`,
+  const words = { held: "held", broke: "broke", busy: "running", void: "unfair attack, not counted" };
+  fill($("score"), ...v.plans.map((row, n) => el("li", {}, el("span", { textContent: planName(n) }), el("div", {}, ...row.map((c, i) => {
+    const b = el("button", { type: "button", className: `${c.state}${c.own ? " own" : ""}`, textContent: { held: "✓", broke: "✕", busy: "…", void: "–" }[c.state], title: `${testName(c.name)}: ${words[c.state]}`,
       onclick: () => { v.pinned = true; v.shown = c; drawScore(v); drawChart(v); } });
+    b.dataset.key = `${n}.${i}`;
     b.setAttribute("aria-label", b.title);
     b.setAttribute("aria-pressed", v.shown === c);
     return b;

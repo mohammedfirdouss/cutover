@@ -327,8 +327,9 @@ func (s *Site) follow(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Accel-Buffering", "no")
 	out := http.NewResponseController(w)
 	beat := time.Now()
+	at := max(after-1, 0) // reread the last event the page has: if it finished the run, the page still needs the end
 	for {
-		entries, err := s.log.Page(r.Context(), id, after, pageSize)
+		entries, err := s.log.Page(r.Context(), id, at, pageSize)
 		if err != nil {
 			return
 		}
@@ -338,8 +339,10 @@ func (s *Site) follow(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return
 			}
-			fmt.Fprintf(w, "id: %d\ndata: %s\n\n", e.Seq, data)
-			after = e.Seq
+			if e.Seq > after {
+				fmt.Fprintf(w, "id: %d\ndata: %s\n\n", e.Seq, data)
+			}
+			at = e.Seq
 			if _, done := e.Event.(run.Finished); done {
 				fmt.Fprint(w, "event: end\ndata: {}\n\n")
 				_ = out.Flush()

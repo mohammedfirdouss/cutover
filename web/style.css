@@ -89,7 +89,7 @@ button:disabled { cursor: default; color: var(--soft); background: none; }
 #score div { display: flex; flex-wrap: wrap; gap: .3rem; }
 #score button { width: 2.25rem; min-height: 2.25rem; padding: 0; border-radius: 6px; font-weight: 700; color: var(--held); }
 #score .broke { background: var(--coral); border-color: var(--coral); color: #2b0a04; }
-#score .busy { color: var(--soft); }
+#score .busy, #score .void { color: var(--soft); }
 #score .own { margin-left: .5rem; }
 #score .own ~ .own { margin-left: 0; }
 #score [aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 1px; }
